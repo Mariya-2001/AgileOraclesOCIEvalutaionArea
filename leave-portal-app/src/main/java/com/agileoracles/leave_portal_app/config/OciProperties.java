@@ -8,6 +8,7 @@ public class OciProperties {
     private String bucketName;
     private String configFile;
     private String profile = "DEFAULT";
+    private String objectPrefix;
 
     public String getBucketName() {
         return bucketName;
@@ -31,5 +32,13 @@ public class OciProperties {
 
     public void setProfile(String profile) {
         this.profile = profile;
+    }
+
+    public String getObjectPrefix() {
+        return objectPrefix;
+    }
+
+    public void setObjectPrefix(String objectPrefix) {
+        this.objectPrefix = objectPrefix;
     }
 }

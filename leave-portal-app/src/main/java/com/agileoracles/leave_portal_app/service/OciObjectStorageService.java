@@ -2,19 +2,25 @@ package com.agileoracles.leave_portal_app.service;
 
 import com.agileoracles.leave_portal_app.config.OciProperties;
 import com.agileoracles.leave_portal_app.model.OciUploadResult;
+
 import com.oracle.bmc.objectstorage.ObjectStorage;
+import com.oracle.bmc.objectstorage.model.ObjectSummary;
 import com.oracle.bmc.objectstorage.requests.GetNamespaceRequest;
+import com.oracle.bmc.objectstorage.requests.GetObjectRequest;
+import com.oracle.bmc.objectstorage.requests.ListObjectsRequest;
 import com.oracle.bmc.objectstorage.requests.PutObjectRequest;
 import com.oracle.bmc.objectstorage.responses.GetNamespaceResponse;
+import com.oracle.bmc.objectstorage.responses.GetObjectResponse;
+import com.oracle.bmc.objectstorage.responses.ListObjectsResponse;
 import com.oracle.bmc.objectstorage.responses.PutObjectResponse;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.UUID;
+import java.io.InputStream;
+import java.util.List;
 
 @Service
 public class OciObjectStorageService {
@@ -34,22 +40,15 @@ public class OciObjectStorageService {
             MultipartFile file,
             String authenticatedUser
     ) {
+
         try {
+
             validateFile(file);
 
-            /*
-             * Retrieve the namespace automatically from OCI.
-             * It is not stored in application.properties.
-             */
             String namespace = retrieveNamespace();
 
-            /*
-             * Create a unique path/name for the object.
-             */
-            String objectName = generateObjectName(
-                    file.getOriginalFilename(),
-                    authenticatedUser
-            );
+            String objectName =
+                    generateObjectName(file.getOriginalFilename());
 
             byte[] fileBytes = file.getBytes();
 
@@ -75,19 +74,18 @@ public class OciObjectStorageService {
             );
 
             System.out.println(
-                    "OCI namespace: " + namespace
+                    "OCI bucket: "
+                            + properties.getBucketName()
             );
 
             System.out.println(
-                    "OCI bucket: " + properties.getBucketName()
+                    "OCI object name: "
+                            + objectName
             );
 
             System.out.println(
-                    "OCI object name: " + objectName
-            );
-
-            System.out.println(
-                    "OCI object ETag: " + objectId
+                    "OCI object ETag: "
+                            + objectId
             );
 
             return new OciUploadResult(
@@ -96,12 +94,14 @@ public class OciObjectStorageService {
             );
 
         } catch (IOException exception) {
+
             throw new IllegalStateException(
                     "The uploaded file could not be read for OCI upload",
                     exception
             );
 
         } catch (Exception exception) {
+
             throw new IllegalStateException(
                     "The file could not be uploaded to OCI Object Storage: "
                             + exception.getMessage(),
@@ -110,9 +110,89 @@ public class OciObjectStorageService {
         }
     }
 
+    /*
+     * Phase 4:
+     * List objects belonging only to App2-Mariya.
+     */
+    public List<ObjectSummary> listMyObjects() {
+
+        try {
+
+            String namespace = retrieveNamespace();
+
+            ListObjectsRequest request =
+                    ListObjectsRequest.builder()
+                            .namespaceName(namespace)
+                            .bucketName(properties.getBucketName())
+                            .build();
+
+            ListObjectsResponse response =
+                    objectStorage.listObjects(request);
+
+            return response
+                    .getListObjects()
+                    .getObjects()
+                    .stream()
+                    .filter(object ->
+                            belongsToThisDeployment(
+                                    object.getName()
+                            )
+                    )
+                    .toList();
+
+        } catch (Exception exception) {
+
+            throw new IllegalStateException(
+                    "Could not list OCI Object Storage objects: "
+                            + exception.getMessage(),
+                    exception
+            );
+        }
+    }
+
+    /*
+     * Phase 4:
+     * Download an OCI object.
+     */
+    public InputStream downloadObject(
+            String objectName
+    ) {
+
+        try {
+
+            validateObjectBelongsToDeployment(
+                    objectName
+            );
+
+            String namespace = retrieveNamespace();
+
+            GetObjectRequest request =
+                    GetObjectRequest.builder()
+                            .namespaceName(namespace)
+                            .bucketName(properties.getBucketName())
+                            .objectName(objectName)
+                            .build();
+
+            GetObjectResponse response =
+                    objectStorage.getObject(request);
+
+            return response.getInputStream();
+
+        } catch (Exception exception) {
+
+            throw new IllegalStateException(
+                    "Could not download OCI object: "
+                            + exception.getMessage(),
+                    exception
+            );
+        }
+    }
+
     private String retrieveNamespace() {
+
         GetNamespaceRequest request =
-                GetNamespaceRequest.builder().build();
+                GetNamespaceRequest.builder()
+                        .build();
 
         GetNamespaceResponse response =
                 objectStorage.getNamespace(request);
@@ -120,6 +200,7 @@ public class OciObjectStorageService {
         String namespace = response.getValue();
 
         if (namespace == null || namespace.isBlank()) {
+
             throw new IllegalStateException(
                     "OCI returned an empty Object Storage namespace"
             );
@@ -128,41 +209,123 @@ public class OciObjectStorageService {
         return namespace;
     }
 
-    private void validateFile(MultipartFile file) {
+    private void validateFile(
+            MultipartFile file
+    ) {
+
         if (file == null) {
+
             throw new IllegalArgumentException(
                     "The uploaded file is required"
             );
         }
 
         if (file.isEmpty()) {
+
             throw new IllegalArgumentException(
                     "The uploaded file is empty"
             );
         }
     }
 
-    private String resolveContentType(MultipartFile file) {
-        String contentType = file.getContentType();
+    private String resolveContentType(
+            MultipartFile file
+    ) {
 
-        if (contentType == null || contentType.isBlank()) {
+        String contentType =
+                file.getContentType();
+
+        if (contentType == null
+                || contentType.isBlank()) {
+
             return "text/plain";
         }
 
         return contentType;
     }
 
+    /*
+     * Example:
+     *
+     * sick-leave.txt
+     *
+     * becomes
+     *
+     * sick-leave-App2-Mariya.txt
+     */
     private String generateObjectName(
-            String originalFilename,
-            String authenticatedUser
+            String originalFilename
     ) {
-        if (originalFilename == null || originalFilename.isBlank()) {
-            return "leave-request.txt";
+
+        String marker =
+                getDeploymentMarker();
+
+        if (originalFilename == null
+                || originalFilename.isBlank()) {
+
+            return marker
+                    + "-leave-request.txt";
         }
 
-        return originalFilename.replaceAll(
-                "[^a-zA-Z0-9._-]",
-                "_"
-        );
+        String safeFilename =
+                originalFilename.replaceAll(
+                        "[^a-zA-Z0-9._-]",
+                        "_"
+                );
+
+        return marker
+                + "-"
+                + safeFilename;
+    }
+
+    private String getDeploymentMarker() {
+
+        String marker =
+                properties.getObjectPrefix();
+
+        if (marker == null
+                || marker.isBlank()) {
+
+            throw new IllegalStateException(
+                    "OCI object prefix is not configured"
+            );
+        }
+
+        return marker.trim();
+    }
+
+    private boolean belongsToThisDeployment(
+            String objectName
+    ) {
+
+        if (objectName == null) {
+            return false;
+        }
+
+        String marker =
+                getDeploymentMarker()
+                        + "-";
+
+        return objectName.startsWith(marker);
+    }
+
+    private void validateObjectBelongsToDeployment(
+            String objectName
+    ) {
+
+        if (objectName == null
+                || objectName.isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "OCI object name is required"
+            );
+        }
+
+        if (!belongsToThisDeployment(objectName)) {
+
+            throw new IllegalArgumentException(
+                    "The requested object does not belong to this deployment"
+            );
+        }
     }
 }

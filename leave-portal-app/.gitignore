@@ -36,3 +36,20 @@ build/
 data/
 *.mv.db
 *.trace.db
+
+
+# Environment files
+.env
+*.env
+
+# OCI credentials
+.oci/
+*.pem
+*.ppk
+
+# Local secret configuration
+application-local.properties
+application-secret.properties
+
+# Logs
+*.log

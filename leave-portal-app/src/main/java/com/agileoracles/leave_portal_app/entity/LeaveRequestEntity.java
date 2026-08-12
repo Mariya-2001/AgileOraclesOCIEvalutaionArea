@@ -42,7 +42,6 @@ public class LeaveRequestEntity {
 
     @Column(
             name = "leave_category",
-            nullable = false,
             length = 50
     )
     private String leaveCategory;
@@ -63,6 +62,10 @@ public class LeaveRequestEntity {
 
     @Column(name = "oci_object_id", length = 1000)
     private String ociObjectId;
+
+    @Column(name = "reason_for_leave", length = 4000)
+    private String reasonForLeave;
+
 
     public LeaveRequestEntity() {
     }
@@ -150,4 +153,8 @@ public class LeaveRequestEntity {
     public void setOciObjectId(String ociObjectId) {
         this.ociObjectId = ociObjectId;
     }
+
+    public String getReasonForLeave() {return reasonForLeave;}
+
+    public void setReasonForLeave(String reasonForLeave) {this.reasonForLeave = reasonForLeave;}
 }

@@ -25,6 +25,7 @@ public class LeaveRequestPersistenceService {
             MultipartFile file,
             String authenticatedUser,
             CategorizationResult categorizationResult,
+            String reasonForLeave,
             OffsetDateTime uploadTimestamp,
             String ociObjectName,
             String ociObjectId
@@ -34,13 +35,12 @@ public class LeaveRequestPersistenceService {
         LeaveRequestEntity entity = new LeaveRequestEntity();
 
         entity.setAuthenticatedUser(authenticatedUser);
+        entity.setReasonForLeave(reasonForLeave);
         entity.setOriginalFileName(file.getOriginalFilename());
         entity.setContentType(file.getContentType());
         entity.setFileSize(file.getSize());
 
-        entity.setLeaveCategory(
-                categorizationResult.category().getDisplayName()
-        );
+        entity.setLeaveCategory(null);
 
         entity.setMatchedKeywords(
                 joinKeywords(categorizationResult)

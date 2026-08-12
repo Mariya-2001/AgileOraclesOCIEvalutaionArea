@@ -252,7 +252,28 @@
 
         <h3>Raw API response</h3>
         <pre id="rawResponse"></pre>
+        <hr style="margin: 30px 0;">
 
+        <div class="files-section">
+
+            <h2>My Uploaded Files</h2>
+
+            <button
+                    id="refreshFilesButton"
+                    type="button"
+                    onclick="loadFiles()"
+            >
+                Refresh Files
+            </button>
+
+            <div id="filesMessage" style="margin-top: 15px;"></div>
+
+            <div
+                    id="filesContainer"
+                    style="margin-top: 20px;"
+            ></div>
+
+        </div>
     </div>
 
 </div>
@@ -266,6 +287,7 @@
     const signedInUser = document.getElementById("signedInUser");
 
     loadAuthenticatedUser();
+    loadFiles();
 
     async function loadAuthenticatedUser() {
         try {
@@ -338,6 +360,7 @@
             );
 
             displayResult(data);
+            await loadFiles();
 
             uploadForm.reset();
 
@@ -407,6 +430,113 @@
         message.style.display = "none";
         result.style.display = "none";
     }
+    async function loadFiles() {
+
+    const container =
+        document.getElementById("filesContainer");
+
+    const filesMessage =
+        document.getElementById("filesMessage");
+
+    container.innerHTML = "";
+
+    filesMessage.textContent =
+        "Loading files...";
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/leave-requests/files"
+            );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Unable to load uploaded files."
+            );
+        }
+
+        const files =
+            await response.json();
+
+        filesMessage.textContent = "";
+
+        if (files.length === 0) {
+
+            filesMessage.textContent =
+                "No App2-Mariya files found.";
+
+            return;
+        }
+
+        files.forEach(function (file) {
+
+            const card =
+                document.createElement("div");
+
+            card.style.padding = "15px";
+            card.style.marginBottom = "12px";
+            card.style.border = "1px solid #d1d5db";
+            card.style.borderRadius = "8px";
+            card.style.background = "#f8fafc";
+
+            const filename =
+                document.createElement("strong");
+
+            filename.textContent =
+                file.originalFileName ||
+                file.objectName;
+
+            const details =
+                document.createElement("div");
+
+            details.style.marginTop = "10px";
+
+            details.textContent =
+                "Category: "
+                + (file.leaveCategory || "Not available")
+                + " | Uploaded by: "
+                + (file.authenticatedUser || "Not available")
+                + " | Uploaded: "
+                + (file.uploadTimestamp || "Not available");
+
+            const downloadButton =
+                document.createElement("button");
+
+            downloadButton.type = "button";
+            downloadButton.textContent = "Download";
+
+            downloadButton.style.marginTop = "12px";
+
+            downloadButton.onclick =
+                function () {
+
+                    const url =
+                        "/api/leave-requests/files/download"
+                        + "?objectName="
+                        + encodeURIComponent(
+                            file.objectName
+                        );
+
+                    window.location.href = url;
+                };
+
+            card.appendChild(filename);
+            card.appendChild(details);
+            card.appendChild(downloadButton);
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        filesMessage.textContent =
+            error.message;
+    }
+}
 </script>
 
 </body>

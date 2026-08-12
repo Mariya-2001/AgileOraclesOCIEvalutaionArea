@@ -76,7 +76,7 @@ public class LeaveRequestProcessingService {
         String ociObjectId = ociUploadResult.objectId();
 
         /*
-         * Step 6: Save the processed leave request to the H2 database.
+         * Step 6: Save the processed leave request metadata to the Oracle database.
          *
          * This stores:
          * - authenticated user
@@ -94,6 +94,7 @@ public class LeaveRequestProcessingService {
                         file,
                         authenticatedUser,
                         categorizationResult,
+                        content,
                         uploadTimestamp,
                         ociObjectName,
                         ociObjectId
@@ -118,7 +119,7 @@ public class LeaveRequestProcessingService {
         return new LeaveProcessingResponse(
                 authenticatedUser,
                 file.getOriginalFilename(),
-                categorizationResult.category().getDisplayName(),
+                "Pending AI Categorization",
                 categorizationResult.matchedKeywords(),
                 uploadTimestamp,
                 ociObjectName,
