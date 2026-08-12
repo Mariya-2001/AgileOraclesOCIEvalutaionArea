@@ -48,7 +48,9 @@ public class OciObjectStorageService {
             String namespace = retrieveNamespace();
 
             String objectName =
-                    generateObjectName(file.getOriginalFilename());
+                    generateObjectName(
+                            file.getOriginalFilename()
+                    );
 
             byte[] fileBytes = file.getBytes();
 
@@ -112,7 +114,7 @@ public class OciObjectStorageService {
 
     /*
      * Phase 4:
-     * List objects belonging only to App2-Mariya.
+     * List objects belonging only to the configured deployment prefix.
      */
     public List<ObjectSummary> listMyObjects() {
 
@@ -245,13 +247,13 @@ public class OciObjectStorageService {
     }
 
     /*
+     * Generate a unique object name for every upload.
+     *
      * Example:
+     * App1-Mariya-1786530000000-sick-leave.txt
      *
-     * sick-leave.txt
-     *
-     * becomes
-     *
-     * sick-leave-App2-Mariya.txt
+     * Using a timestamp prevents a later upload with the same original
+     * filename from overwriting an earlier OCI object.
      */
     private String generateObjectName(
             String originalFilename
@@ -260,22 +262,35 @@ public class OciObjectStorageService {
         String marker =
                 getDeploymentMarker();
 
+        String safeFilename;
+
         if (originalFilename == null
                 || originalFilename.isBlank()) {
 
-            return marker
-                    + "-leave-request.txt";
-        }
+            safeFilename = "leave-request.txt";
 
-        String safeFilename =
-                originalFilename.replaceAll(
-                        "[^a-zA-Z0-9._-]",
-                        "_"
-                );
+        } else {
+
+            safeFilename =
+                    originalFilename.replaceAll(
+                            "[^a-zA-Z0-9._-]",
+                            "_"
+                    );
+        }
 
         return marker
                 + "-"
+                + System.currentTimeMillis()
+                + "-"
                 + safeFilename;
+    }
+
+    /*
+     * Exposed to LeaveFileService so display names can be derived without
+     * duplicating or hard-coding the deployment prefix.
+     */
+    public String getObjectPrefix() {
+        return getDeploymentMarker();
     }
 
     private String getDeploymentMarker() {

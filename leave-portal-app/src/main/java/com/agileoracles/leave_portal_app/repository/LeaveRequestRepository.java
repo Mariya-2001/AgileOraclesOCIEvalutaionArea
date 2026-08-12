@@ -9,8 +9,13 @@ import java.util.Optional;
 public interface LeaveRequestRepository
         extends JpaRepository<LeaveRequestEntity, Long> {
 
+    /*
+     * There may be older duplicate database rows for the same OCI object name.
+     * Returning only the newest row prevents NonUniqueResultException while
+     * still using the metadata that best matches the current OCI object.
+     */
     Optional<LeaveRequestEntity>
-    findByOciObjectName(
+    findFirstByOciObjectNameOrderByUploadTimestampDesc(
             String ociObjectName
     );
 

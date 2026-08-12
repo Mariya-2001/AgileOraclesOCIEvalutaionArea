@@ -77,7 +77,7 @@ public class LeaveRequestController {
      * Example:
      *
      * /api/leave-requests/files/download
-     * ?objectName=sick-leave-App2-Mariya.txt
+     * ?objectName=App1-Mariya-<timestamp>-sick-leave.txt
      */
     @GetMapping("/files/download")
     public ResponseEntity<ByteArrayResource> downloadFile(

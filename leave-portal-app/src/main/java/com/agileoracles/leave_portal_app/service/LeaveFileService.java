@@ -31,7 +31,7 @@ public class LeaveFileService {
     }
 
     /*
-     * List App2-Mariya objects and enrich them
+     * List objects for the configured deployment prefix and enrich them
      * using metadata stored in Oracle.
      */
     public List<FileListResponse> listFiles() {
@@ -54,7 +54,7 @@ public class LeaveFileService {
 
         LeaveRequestEntity entity =
                 repository
-                        .findByOciObjectName(objectName)
+                        .findFirstByOciObjectNameOrderByUploadTimestampDesc(objectName)
                         .orElse(null);
 
         /*
@@ -97,8 +97,7 @@ public class LeaveFileService {
         /*
          * Make sure the metadata exists before downloading.
          */
-        repository
-                .findByOciObjectName(objectName)
+        repository.findFirstByOciObjectNameOrderByUploadTimestampDesc(objectName)
                 .orElseThrow(() ->
                         new NoSuchElementException(
                                 "File metadata was not found"
@@ -127,7 +126,7 @@ public class LeaveFileService {
     ) {
 
         return repository
-                .findByOciObjectName(objectName)
+                .findFirstByOciObjectNameOrderByUploadTimestampDesc(objectName)
                 .orElseThrow(() ->
                         new NoSuchElementException(
                                 "File metadata was not found"
@@ -139,13 +138,17 @@ public class LeaveFileService {
             String objectName
     ) {
 
-        if (objectName == null) {
+        if (objectName == null || objectName.isBlank()) {
             return "";
         }
 
-        return objectName.replace(
-                "-App2-Mariya",
-                ""
-        );
+        String prefix = ociObjectStorageService.getObjectPrefix();
+        String marker = prefix + "-";
+
+        if (objectName.startsWith(marker)) {
+            return objectName.substring(marker.length());
+        }
+
+        return objectName;
     }
 }

@@ -8,7 +8,7 @@ public class OciProperties {
     private String bucketName;
     private String configFile;
     private String profile = "DEFAULT";
-    private String objectPrefix;
+    private String objectPrefix = "App1-Mariya";
 
     public String getBucketName() {
         return bucketName;
